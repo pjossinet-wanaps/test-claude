@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,17 +60,18 @@ public class JsonSchemaGeneratorService {
   private static final String PROP_LAST_MODIFIED_DATE = "lastModifiedDate";
   private static final String PROP_CHILDREN = "children";
 
-  // Standard Property Descriptions
-  private static final String DESC_ENTITY_ID = "Entity ID";
-  private static final String DESC_UNIQUE_ID = "identifiant unique";
-  private static final String DESC_ENTITY_NAME = "Entity name";
-  private static final String DESC_ENTITY_DESCRIPTION = "Entity description";
-  private static final String DESC_CREATION_DATE = "Creation date";
-  private static final String DESC_LAST_MODIFICATION_DATE = "Last modification date";
-  private static final String DESC_CHILD_ENTITIES = "Child entities";
+  // Message keys for descriptions
+  private static final String MSG_KEY_ENTITY_ID = "json.schema.description.entity.id";
+  private static final String MSG_KEY_UNIQUE_ID = "json.schema.description.unique.id";
+  private static final String MSG_KEY_ENTITY_NAME = "json.schema.description.entity.name";
+  private static final String MSG_KEY_ENTITY_DESCRIPTION = "json.schema.description.entity.description";
+  private static final String MSG_KEY_CREATION_DATE = "json.schema.description.creation.date";
+  private static final String MSG_KEY_LAST_MODIFICATION_DATE = "json.schema.description.last.modification.date";
+  private static final String MSG_KEY_CHILD_ENTITIES = "json.schema.description.child.entities";
 
   private final EntityTypeRepository entityTypeRepository;
   private final ObjectMapper         objectMapper;
+  private final MessageSource        messageSource;
 
   /**
    * Generate JSON Schema for an EntityType including its children
@@ -148,30 +151,30 @@ public class JsonSchemaGeneratorService {
   private void addStandardProperties(ObjectNode properties) {
     ObjectNode idSchema = objectMapper.createObjectNode();
     idSchema.put(TYPE_KEY, TYPE_INTEGER);
-    idSchema.put(DESCRIPTION_KEY, DESC_ENTITY_ID);
-    idSchema.put(TITLE_KEY, DESC_UNIQUE_ID);
+    idSchema.put(DESCRIPTION_KEY, getMessage(MSG_KEY_ENTITY_ID));
+    idSchema.put(TITLE_KEY, getMessage(MSG_KEY_UNIQUE_ID));
     properties.set(PROP_ID, idSchema);
 
     ObjectNode nameSchema = objectMapper.createObjectNode();
     nameSchema.put(TYPE_KEY, TYPE_STRING);
-    nameSchema.put(DESCRIPTION_KEY, DESC_ENTITY_NAME);
+    nameSchema.put(DESCRIPTION_KEY, getMessage(MSG_KEY_ENTITY_NAME));
     properties.set(PROP_NAME, nameSchema);
 
     ObjectNode descriptionSchema = objectMapper.createObjectNode();
     descriptionSchema.put(TYPE_KEY, TYPE_STRING);
-    descriptionSchema.put(DESCRIPTION_KEY, DESC_ENTITY_DESCRIPTION);
+    descriptionSchema.put(DESCRIPTION_KEY, getMessage(MSG_KEY_ENTITY_DESCRIPTION));
     properties.set(PROP_DESCRIPTION, descriptionSchema);
 
     ObjectNode createdDateSchema = objectMapper.createObjectNode();
     createdDateSchema.put(TYPE_KEY, TYPE_STRING);
     createdDateSchema.put(FORMAT_KEY, FORMAT_DATE_TIME);
-    createdDateSchema.put(DESCRIPTION_KEY, DESC_CREATION_DATE);
+    createdDateSchema.put(DESCRIPTION_KEY, getMessage(MSG_KEY_CREATION_DATE));
     properties.set(PROP_CREATED_DATE, createdDateSchema);
 
     ObjectNode lastModifiedDateSchema = objectMapper.createObjectNode();
     lastModifiedDateSchema.put(TYPE_KEY, TYPE_STRING);
     lastModifiedDateSchema.put(FORMAT_KEY, FORMAT_DATE_TIME);
-    lastModifiedDateSchema.put(DESCRIPTION_KEY, DESC_LAST_MODIFICATION_DATE);
+    lastModifiedDateSchema.put(DESCRIPTION_KEY, getMessage(MSG_KEY_LAST_MODIFICATION_DATE));
     properties.set(PROP_LAST_MODIFIED_DATE, lastModifiedDateSchema);
   }
 
@@ -264,7 +267,7 @@ public class JsonSchemaGeneratorService {
 
     ObjectNode childrenSchema = objectMapper.createObjectNode();
     childrenSchema.put(TYPE_KEY, TYPE_ARRAY);
-    childrenSchema.put(DESCRIPTION_KEY, DESC_CHILD_ENTITIES);
+    childrenSchema.put(DESCRIPTION_KEY, getMessage(MSG_KEY_CHILD_ENTITIES));
 
     // Create a oneOf array for different child types
     ArrayNode oneOf = objectMapper.createArrayNode();
@@ -286,5 +289,15 @@ public class JsonSchemaGeneratorService {
     }
 
     properties.set(PROP_CHILDREN, childrenSchema);
+  }
+
+  /**
+   * Get message from MessageSource using current locale
+   *
+   * @param key The message key
+   * @return The localized message
+   */
+  private String getMessage(String key) {
+    return messageSource.getMessage(key, null, LocaleContextHolder.getLocale());
   }
 }
